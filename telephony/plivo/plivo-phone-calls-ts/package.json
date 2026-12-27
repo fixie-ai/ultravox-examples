@@ -11,8 +11,8 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "express": "^5.1.0",
-    "plivo": "^4.74.0",
+    "express": "^5.3.0",
+    "plivo": "^4.79.0",
     "dotenv": "^17.0.1"
   },
   "devDependencies": {
@@ -20,5 +20,17 @@
     "@types/node": "^20.17.7",
     "tsx": "^4.20.2",
     "typescript": "^5.8.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "jsonwebtoken>jws": "^3.2.3",
+      "plivo>axios": "^1.22.0",
+      "plivo>form-data": "^4.0.7",
+      "plivo>joi": "^17.13.9",
+      "plivo>lodash": "^4.18.0",
+      "qs": "^6.16.1",
+      "request>form-data": "^2.5.7",
+      "router>path-to-regexp": "^8.4.0"
+    }
   }
 }

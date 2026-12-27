@@ -7,6 +7,6 @@
     "start": "node index.js"
   },
   "dependencies": {
-    "twilio": "^5.4.0"
+    "twilio": "^5.13.1"
   }
 }

@@ -7,7 +7,12 @@
     "start": "node index.js"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "twilio": "^5.4.0"
+    "express": "^4.22.3",
+    "twilio": "^5.13.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "express>proxy-addr": "^2.0.8"
+    }
   }
 }
