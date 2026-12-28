@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import https from 'node:https';
 
 // Configuration
 const ULTRAVOX_API_KEY = process.env.ULTRAVOX_API_KEY;
@@ -7,28 +6,42 @@ const ULTRAVOX_API_URL = 'https://api.ultravox.ai/api';
 const FIXIE_CORPUS_ID = process.env.FIXIE_CORPUS_ID;
 const FIXIE_API_KEY = process.env.FIXIE_API_KEY;
 
-// Create Ultravox call and get join URL
+// Twilio can connect a call only to a wss:// URL without a query string. URL repairs some
+// wrong addresses, for example one without a host, so the address must stay the same.
+function isStreamUrl(url) {
+    try {
+        return typeof url === 'string' && url.startsWith('wss://') && !/[?#]/.test(url) && new URL(url).href === url;
+    } catch {
+        return false;
+    }
+}
+
+// Create Ultravox call and get its ID and join URL. Throws if the API doesn't return both.
 export async function createUltravoxCall(callConfig) {
-    const request = https.request(`${ULTRAVOX_API_URL}/calls`, {
+    const response = await fetch(`${ULTRAVOX_API_URL}/calls`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             'X-API-Key': ULTRAVOX_API_KEY
-        }
+        },
+        body: JSON.stringify(callConfig),
+        redirect: 'error', // A redirect would send the API key and TOOLS_SECRET to another address.
+        // Twilio waits 15 seconds for our answer to an incoming call.
+        signal: AbortSignal.timeout(10_000)
     });
 
-    return new Promise((resolve, reject) => {
-        let data = '';
+    if (!response.ok) {
+        await response.body?.cancel().catch(() => {}); // Closes the connection
+        // The error text can repeat our settings, and TOOLS_SECRET is one of them, so don't log it.
+        // To find a wrong setting, log response.text() while TOOLS_SECRET has a test value.
+        throw new Error(`Ultravox API error: ${response.status}`);
+    }
 
-        request.on('response', (response) => {
-            response.on('data', chunk => data += chunk);
-            response.on('end', () => resolve(JSON.parse(data)));
-        });
-
-        request.on('error', reject);
-        request.write(JSON.stringify(callConfig));
-        request.end();
-    });
+    const { callId, joinUrl } = (await response.json().catch(() => null)) ?? {};
+    if (typeof callId !== 'string' || !callId.trim() || !isStreamUrl(joinUrl)) {
+        throw new Error('Ultravox API error: the response has no valid callId and joinUrl');
+    }
+    return { callId, joinUrl };
 }
 
 export async function getCallTranscript(callId) {

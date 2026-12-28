@@ -15,7 +15,7 @@ There is a [video](https://youtu.be/sa9uF5Rr9Os) that walks through this code.
 
 ## Prerequisites
 
-- Node.js (v14 or higher)
+- Node.js (v18.17, or v20 or higher)
 - An Ultravox API key
 - A Twilio account with:
   - Account SID
