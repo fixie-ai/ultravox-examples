@@ -38,7 +38,7 @@ export async function getCallTranscript(callId) {
   try {
     // Keep fetching until we have all messages
     do {
-      const url = `${ULTRAVOX_API_URL}/calls/${callId}/messages${nextCursor ? `?cursor=${nextCursor}` : ''}`;
+      const url = `${ULTRAVOX_API_URL}/calls/${encodeURIComponent(callId)}/messages${nextCursor ? `?cursor=${nextCursor}` : ''}`;
       
       const response = await fetch(url, {
         headers: {

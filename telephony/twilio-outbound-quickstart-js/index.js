@@ -20,7 +20,7 @@ const SYSTEM_PROMPT = 'Your name is Steve and you are calling a person on the ph
 const ULTRAVOX_CALL_CONFIG = {
     systemPrompt: SYSTEM_PROMPT,
     model: 'fixie-ai/ultravox',
-    voice: 'Mark',
+    voice: 'Dennis',
     temperature: 0.3,
     firstSpeakerSettings: { user: {} },     // For outgoing calls, the user will answer the call (i.e. speak first)
     medium: { twilio: {} }                  // Use twilio medium

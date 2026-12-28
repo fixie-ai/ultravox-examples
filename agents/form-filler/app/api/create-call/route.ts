@@ -1,69 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getFormFields } from '@/lib/form-fields';
+import { checkCaller } from './check-caller';
 
+// Starts a call with the agent from ULTRAVOX_AGENT_ID. The agent and the form fields come from
+// the server, so that a visitor can't start other agents in your account or change the prompt.
 export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const { agentId, formFields } = body;
-    if (!process.env.ULTRAVOX_API_KEY) {
-      console.error('ULTRAVOX_API_KEY is not set');
-      return NextResponse.json(
-        { error: 'API key not configured' },
-        { status: 500 }
-      );
-    }
-    if (!agentId) {
-      console.error('Agent ID is not provided');
-      return NextResponse.json(
-        { error: 'Agent ID not configured' },
-        { status: 500 }
-      );
-    }
+  const body = await request.json().catch(() => null);
+  const refusal = await checkCaller(body?.password);
+  if (refusal) {
+    return NextResponse.json({ error: refusal.error }, { status: refusal.status });
+  }
 
-    const response = await fetch(`https://api.ultravox.ai/api/agents/${agentId}/calls`, {
+  const { ULTRAVOX_API_KEY, ULTRAVOX_AGENT_ID } = process.env;
+  if (!ULTRAVOX_API_KEY || !ULTRAVOX_AGENT_ID) {
+    console.error('Set ULTRAVOX_API_KEY and ULTRAVOX_AGENT_ID to allow calls.');
+    return NextResponse.json({ error: 'This demo is not set up yet.' }, { status: 503 });
+  }
+
+  try {
+    const response = await fetch(`https://api.ultravox.ai/api/agents/${ULTRAVOX_AGENT_ID}/calls`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-API-Key": process.env.ULTRAVOX_API_KEY,
+        "X-API-Key": ULTRAVOX_API_KEY,
       },
       body: JSON.stringify({
+        // Limits what one call can cost.
+        maxDuration: '600s',
         medium: {
           serverWebSocket: {
             input_sample_rate: 16000,
           },
         },
         templateContext: {
-          form_fields: JSON.stringify(formFields, null, 2),
+          form_fields: JSON.stringify(getFormFields(), null, 2),
         }
       }),
     });
 
     if (!response.ok) {
-      let errorMessage = response.statusText;
-      try {
-        const errorData = await response.text();
-        try {
-          const parsedError = JSON.parse(errorData);
-          errorMessage = parsedError.error || parsedError.message || errorData;
-        } catch {
-          errorMessage = errorData;
-        }
-      } catch (e) {
-        console.error('Could not read error response:', e);
-      }
-      
-      return NextResponse.json(
-        { error: errorMessage },
-        { status: response.status }
-      );
+      throw new Error(`Ultravox API error: ${response.status}, ${await response.text()}`);
     }
 
-    const data = await response.json();
-    return NextResponse.json(data);
+    // The rest of the call, such as its system prompt, stays on the server.
+    const { joinUrl } = await response.json();
+    return NextResponse.json({ joinUrl });
   } catch (error) {
     console.error('Error creating call:', error);
-    return NextResponse.json(
-      { error: 'Internal Server Error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Could not start the call.' }, { status: 502 });
   }
-} 
+}

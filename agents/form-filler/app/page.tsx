@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
-import { UltravoxSession } from "ultravox-client";
+import { UltravoxSession, UltravoxSessionStatus } from "ultravox-client";
 import './App.css';
 import Form from './components/Form';
 
@@ -28,6 +28,11 @@ export default function Page() {
   const sessionRef = useRef<UltravoxSession | null>(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isSessionReady, setIsSessionReady] = useState(false);
+  const [password, setPassword] = useState('');
+  const [startError, setStartError] = useState('');
+  const [isStarting, setIsStarting] = useState(false);
+  // Set at once, unlike the state, so that a double click can't start two calls.
+  const isStartingRef = useRef(false);
 
   useEffect(() => {
     const initialize = async () => {
@@ -81,6 +86,13 @@ export default function Page() {
           return 'Form submitted successfully!';
         });
         
+        // The call can end without the Stop button, for example at its maximum duration.
+        uvSession.addEventListener('status', () => {
+          if (uvSession.status === UltravoxSessionStatus.DISCONNECTED) {
+            setIsSpeaking(false);
+          }
+        });
+
         uvSession.addEventListener('transcripts', (_) => {
           const transcripts = uvSession.transcripts;
           const last = Array.isArray(transcripts) && transcripts.length > 0 ? transcripts[transcripts.length - 1] : null;
@@ -113,30 +125,23 @@ export default function Page() {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        agentId: process.env.NEXT_PUBLIC_ULTRAVOX_AGENT_ID,
-        formFields: formFields,
-      }),
+      body: JSON.stringify({ password }),
     });
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error("Failed to create call. Status:", response.status, "Response:", errorText);
-      let errorData;
-      try {
-        errorData = JSON.parse(errorText);
-      } catch (e) {
-        errorData = { error: errorText };
-      }
-      throw new Error(`Failed to create call: ${errorData.error || response.statusText}`);
+      const { error } = await response.json().catch(() => ({ error: undefined }));
+      throw new Error(error ?? `HTTP status ${response.status}`);
     }
 
     const data = await response.json();
-    return data.joinUrl || data.join_url;
+    return data.joinUrl;
   }
 
   async function handleStartVoice() {
     const uvSession = sessionRef.current;
-    if (!isSessionReady || !uvSession) return;
+    if (!isSessionReady || !uvSession || isStartingRef.current) return;
+    isStartingRef.current = true;
+    setIsStarting(true);
+    setStartError('');
     try {
       const joinUrl = await createJoinUrl();
       if (!joinUrl) {
@@ -148,6 +153,10 @@ export default function Page() {
       setIsSpeaking(true);
     } catch (error) {
       console.error('Error starting voice session:', error);
+      setStartError(error instanceof Error ? error.message : String(error));
+    } finally {
+      isStartingRef.current = false;
+      setIsStarting(false);
     }
   }
 
@@ -213,15 +222,41 @@ export default function Page() {
             <span style={{ color: isSpeaking ? '#34c759' : '#d93025', fontWeight: 600, fontSize: 12, marginRight: 8 }}>
               {isSpeaking ? 'ON' : 'OFF'}
             </span>
-            <button
-              type="button"
-              className="submit-button"
-              style={{ minWidth: 80, marginLeft: 8 }}
-              onClick={isSpeaking ? handleStopVoice : handleStartVoice}
+            <form
+              style={{ display: 'flex', alignItems: 'center' }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (isSpeaking) {
+                  handleStopVoice();
+                } else {
+                  handleStartVoice();
+                }
+              }}
             >
-              {isSpeaking ? 'Stop' : 'Start'}
-            </button>
+              {!isSpeaking && (
+                <input
+                  type="password"
+                  aria-label="Demo password"
+                  placeholder="Demo password"
+                  autoComplete="current-password"
+                  required
+                  className="form-input"
+                  style={{ width: 180 }}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              )}
+              <button
+                type="submit"
+                className="submit-button"
+                style={{ minWidth: 80, marginLeft: 8 }}
+                disabled={isStarting}
+              >
+                {isSpeaking ? 'Stop' : 'Start'}
+              </button>
+            </form>
           </div>
+          {startError && <p role="alert" style={{ color: '#d93025', fontSize: 14 }}>{startError}</p>}
           <p style={{ marginTop: 0, color: '#5f6368', fontSize: 15 }}>
             This voice agent will ask you a few questions, then use tool calls to auto-complete and submit the form below.
           </p>

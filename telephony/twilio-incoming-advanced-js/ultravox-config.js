@@ -1,4 +1,15 @@
+import 'dotenv/config';
+
 const toolsBaseUrl = "https://247e-88-16-973-488.ngrok-free.app"; // TODO ngrok URL here
+
+// Ultravox sends TOOLS_SECRET with every tool call, as "Authorization: Bearer <secret>".
+// The model never sees it.
+const toolRequirements = {
+  httpSecurityOptions: {
+    options: [{ requirements: { toolsSecret: { httpAuth: { scheme: 'Bearer' } } } }]
+  }
+};
+const toolAuthTokens = { toolsSecret: process.env.TOOLS_SECRET };
 
 // Ultravox configuration
 const SYSTEM_PROMPT = `
@@ -15,6 +26,7 @@ const selectedTools = [
     {
       "temporaryTool": {
         "modelToolName": "checkAvailability",
+        "requirements": toolRequirements,
         "description": "Looks up available appointments on the calendar. Returns a list of available slots.",
         "dynamicParameters": [
             {
@@ -50,10 +62,12 @@ const selectedTools = [
             "httpMethod": "POST",
           },
       },
+      "authTokens": toolAuthTokens,
   },
   {
     "temporaryTool": {
       "modelToolName": "transferCall",
+      "requirements": toolRequirements,
       "description": "Transfers call to a human. Use this to finalize booking an appointment or if there are questions you cannot answer.",
       "automaticParameters": [
         {
@@ -96,10 +110,12 @@ const selectedTools = [
           "httpMethod": "POST",
         },
     },
+    "authTokens": toolAuthTokens,
   },
   {
     "temporaryTool": {
       "modelToolName": "knowledgeLookup",
+      "requirements": toolRequirements,
       "description": "Used to lookup information about HVAC terms, products, and how-tos. This will search a vector database and return back chunks that are semantically similar to the query.",
       "dynamicParameters": [
         {
@@ -116,14 +132,15 @@ const selectedTools = [
         "baseUrlPattern": `${toolsBaseUrl}/rag/kblookup`,
         "httpMethod": "POST"
       }
-    }
+    },
+    "authTokens": toolAuthTokens
   }
 ];
 
 export const ULTRAVOX_CALL_CONFIG = {
     systemPrompt: SYSTEM_PROMPT,
     model: 'fixie-ai/ultravox',
-    voice: 'Mark',
+    voice: 'Dennis',
     temperature: 0.3,
     firstSpeaker: 'FIRST_SPEAKER_AGENT',
     selectedTools: selectedTools,

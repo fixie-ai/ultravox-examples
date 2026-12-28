@@ -15,7 +15,7 @@ router.post('/kblookup', async (req, res) => {
 
   } catch (error) {
       console.error('Error handling KB lookup:', error);
-      res.status(500);
+      res.status(500).json({ error: 'Failed to look up the answer' });
   }
 });
 

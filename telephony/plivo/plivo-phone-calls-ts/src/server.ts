@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import plivo from 'plivo';
 import { config } from 'dotenv';
 import { createAgentCall } from './ultravox.js';
@@ -7,49 +7,42 @@ config();
 
 const app = express();
 app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
 
-const plivoClient = new plivo.Client(process.env.PLIVO_AUTH_ID!, process.env.PLIVO_AUTH_TOKEN!);
+// This server is public, so refuse requests that Plivo didn't sign with PLIVO_AUTH_TOKEN.
+function requirePlivoSignature(req: Request, res: Response, next: NextFunction) {
+  const signature = req.get('X-Plivo-Signature-V3');
+  const nonce = req.get('X-Plivo-Signature-V3-Nonce');
+  const authToken = process.env.PLIVO_AUTH_TOKEN;
+  // Plivo signs the public URL. Behind ngrok or a proxy, this server sees a different one.
+  const url = `${(process.env.WEBHOOK_BASE_URL ?? '').replace(/\/$/, '')}${req.originalUrl}`;
 
-// Outbound call endpoint
-app.post('/outbound', async (req, res) => {
-  try {
-    const destination = req.body.destination || process.env.DESTINATION_PHONE_NUMBER;
-    const callResponse = await plivoClient.calls.create(
-      process.env.PLIVO_PHONE_NUMBER!,
-      destination,
-      `${process.env.WEBHOOK_BASE_URL}/connect`,
-      { method: 'POST' }
-    );
-
-    res.json({ 
-      success: true, 
-      requestUuid: callResponse.requestUuid,
-      message: `Call initiated to ${destination}`
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to make outbound call' });
+  if (!signature || !nonce || !authToken
+    || !plivo.validateV3Signature(req.method, url, nonce, authToken, signature, req.body)) {
+    console.error(`Refused a request to ${req.path} without a valid Plivo signature`);
+    res.status(403).send('Forbidden');
+    return;
   }
-});
+  next();
+}
 
-// Inbound call webhook
-app.post('/inbound', (req, res) => {
-  const response = plivo.Response();
-  response.addRedirect(`${process.env.WEBHOOK_BASE_URL}/connect`, { method: 'POST' });
-  res.type('text/xml').send(response.toXML());
-});
+// Connect inbound and outbound calls to Ultravox
+app.post(['/inbound', '/connect'], requirePlivoSignature, async (req, res) => {
+  // Without its own hangup URL, a call may report its end here. That must not start a new one.
+  if (req.body?.Event === 'Hangup') {
+    res.sendStatus(200);
+    return;
+  }
 
-// Connect call to Ultravox
-app.post('/connect', async (req, res) => {
   try {
     const ultravoxResponse = await createAgentCall();
-    
+
     const xmlString = `<Response>
   <Stream bidirectional="true" keepCallAlive="true">${ultravoxResponse.joinUrl}</Stream>
 </Response>`;
-    
+
     res.type('text/xml').send(xmlString);
   } catch (error) {
+    console.error('Error connecting call:', error);
     const response = plivo.Response();
     response.addSpeak('Sorry, there was an error connecting your call. Please try again.');
     res.type('text/xml').send(response.toXML());

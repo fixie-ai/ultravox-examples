@@ -13,6 +13,12 @@ const baseUrl = NGROK_URL || `https://localhost:${API_PORT}`;
 
 async function main(): Promise<void> {
     try {
+        // The server is public, and this key decides who can transfer calls
+        const serviceApiKey = process.env.SERVICE_API_KEY ?? '';
+        if (serviceApiKey.length < 16 || serviceApiKey.startsWith('your_')) {
+            throw new Error('SERVICE_API_KEY must be a random value of at least 16 characters');
+        }
+
         // Start the API server
         const { server } = await startApiServer(API_PORT, NGROK_URL);
 

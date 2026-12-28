@@ -12,6 +12,10 @@ const client = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
 // Middleware to parse Twilio's form-encoded webhook data
 router.use(express.urlencoded({ extended: true }));
 
+// Refuse requests that Twilio didn't sign with TWILIO_AUTH_TOKEN.
+// Twilio signs the https URL, but behind ngrok this server sees http.
+router.use(twilio.webhook({ protocol: 'https' }));
+
 /**
  * Handle Twilio call status webhooks
  * This endpoint receives events like: initiated, ringing, answered, completed, etc.

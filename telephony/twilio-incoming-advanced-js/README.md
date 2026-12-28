@@ -49,7 +49,11 @@ FIXIE_API_KEY='your_fixie_api_key_here'
 TWILIO_ACCOUNT_SID='your_twilio_account_sid__here'
 TWILIO_AUTH_TOKEN='your_twilio_auth_token_here'
 DESTINATION_PHONE_NUMBER='your_destination_phone_number_here'
+TOOLS_SECRET=''
+ULTRAVOX_WEBHOOK_SECRET=''
 ```
+   - `TOOLS_SECRET`: at least 16 characters, for example from `openssl rand -hex 16`. Ultravox sends it with every tool call, and the server refuses tool calls without it.
+   - `ULTRAVOX_WEBHOOK_SECRET`: the secret of the Ultravox webhook from step 9.
 
 4. (Optional) Modify the AI system prompt:
 ```javascript
@@ -73,11 +77,16 @@ ngrok http 3000
 const toolsBaseUrl = "https://247e-88-16-973-488.ngrok-free.app"; // TODO ngrok URL here
 ```
 
-7. Configure your Twilio webhook:
+8. Configure your Twilio webhook:
    - Go to your Twilio phone number settings
    - Set the webhook URL for incoming calls to:
      `https://your-ngrok-url/twilio/incoming`
    - Make sure the HTTP method is set to POST
+
+9. (Optional) To send call transcripts to Make.com, [create an Ultravox webhook](https://docs.ultravox.ai/webhooks/overview):
+   - URL: `https://your-ngrok-url/make/webhook`
+   - Event: `call.ended`
+   - Copy its secret to `ULTRAVOX_WEBHOOK_SECRET` in `.env` and restart the server
 
 ## Testing
 
@@ -101,9 +110,13 @@ If calls aren't connecting:
 3. Ensure your server is running and accessible
 4. Check the server logs for any errors
 5. Verify Twilio is sending webhooks (check Twilio console logs)
+6. If Twilio shows a 403 response, check that `TWILIO_AUTH_TOKEN` belongs to the account that owns the phone number and that the webhook URL starts with `https://`
 
 ## Project Structure
 
-- `index.js` - Main server file containing the webhook handler
+- `index.js` - Main server file that sets up the routes
+- `auth.js` - Checks that tool calls and webhooks come from Ultravox
+- `routes/` - Handlers for Twilio, Cal.com, Make.com and knowledge lookup
+- `ultravox-config.js` - System prompt, tools and other call settings
 - `package.json` - Project dependencies and scripts
 - `README.md` - This documentation file

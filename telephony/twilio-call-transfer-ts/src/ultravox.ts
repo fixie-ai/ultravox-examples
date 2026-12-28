@@ -103,7 +103,7 @@ const getUltravoxCallConfig = (baseUrl: string): UltravoxCallConfig => {
     return {
         systemPrompt: SYSTEM_PROMPT,
         model: 'fixie-ai/ultravox',
-        voice: 'Mark',
+        voice: 'Dennis',
         temperature: 0.3,
         firstSpeakerSettings: { user: {} },
         selectedTools: selectedTools,
@@ -118,7 +118,8 @@ export async function createUltravoxCall(baseUrl: string): Promise<UltravoxRespo
 
     const callConfig = getUltravoxCallConfig(baseUrl);
     console.log('Creating Ultravox call with Twilio as medium...');
-    // Uncomment the line below to see full call configuration used for creating Ultravox call
+    // Uncomment the line below to see full call configuration used for creating Ultravox call.
+    // It includes SERVICE_API_KEY, so don't leave it on.
     //console.log('Call configuration:', JSON.stringify(callConfig, null, 2));
     
     const request = https.request(ULTRAVOX_API_URL, {
@@ -140,8 +141,6 @@ export async function createUltravoxCall(baseUrl: string): Promise<UltravoxRespo
             });
             
             response.on('end', () => {
-                console.log('Complete response data:', data);
-                
                 try {
                     const parsedData = JSON.parse(data) as UltravoxResponse;
                     
@@ -165,10 +164,7 @@ export async function createUltravoxCall(baseUrl: string): Promise<UltravoxRespo
             reject(error);
         });
 
-        const jsonPayload = JSON.stringify(callConfig);
-        console.log('Sending request payload:', jsonPayload);
-        
-        request.write(jsonPayload);
+        request.write(JSON.stringify(callConfig));
         request.end();
     });
 }

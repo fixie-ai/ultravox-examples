@@ -31,7 +31,7 @@ export async function createAgentCall() {
       body: JSON.stringify({
         name: 'sample-plivo-phone-calls-ts',
         callTemplate: {
-          voice: 'Jessica',
+          voice: 'Ashley',
           systemPrompt: "You're a friendly and fun gal. You like to chat casually.",
           temperature: 0.4,
         }

@@ -1,5 +1,6 @@
 import express, { Request, Response, NextFunction } from 'express';
 import morgan from 'morgan';
+import { createHash, timingSafeEqual } from 'crypto';
 import { Server } from 'http';
 import { transferActiveCall, getCallDetails, activeCalls } from './callManager.js';
 import type { TransferRequest, ApiResponse, HealthResponse } from './types.js';
@@ -33,11 +34,15 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
+// Hashes have the same length, which timingSafeEqual needs.
+const sha256 = (text: string) => createHash('sha256').update(text).digest();
+
 // Simple API key validation middleware
 const validateApiKey = (req: Request, res: Response, next: NextFunction): void => {
-  const apiKey = req.headers['x-api-key'] as string;
+  const apiKey = req.get('X-API-Key');
+  const serviceApiKey = process.env.SERVICE_API_KEY;
   
-  if (!apiKey || apiKey !== process.env.SERVICE_API_KEY) {
+  if (!apiKey || !serviceApiKey || !timingSafeEqual(sha256(apiKey), sha256(serviceApiKey))) {
     res.status(401).json({ 
       status: 'error', 
       message: 'Unauthorized: Invalid or missing API key' 

@@ -16,7 +16,7 @@ const createAgentResponse = await fetch('https://api.ultravox.ai/api/agents', {
   body: JSON.stringify({
     name: 'Ultravox_Demo_Agent',
     callTemplate: {
-      voice: 'Jessica',
+      voice: 'Ashley',
       systemPrompt: "You're a friendly and fun gal. You like to chat casually.",
       temperature: 0.4,
     }

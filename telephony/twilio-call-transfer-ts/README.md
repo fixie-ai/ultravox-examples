@@ -57,7 +57,8 @@ DESTINATION_PHONE_NUMBER=+1987654321       # Transfer destination
 
 # Server Configuration
 API_PORT=3000
-SERVICE_API_KEY=your_internal_api_key_here
+# Protects the server's API. At least 16 characters, for example from: openssl rand -hex 16
+SERVICE_API_KEY=
 NGROK_URL=https://your-ngrok-url.ngrok.io
 ```
 
@@ -145,6 +146,8 @@ Content-Type: application/json
 ```
 
 ### Twilio Webhooks
+The server refuses webhook requests that Twilio didn't sign with your `TWILIO_AUTH_TOKEN`.
+
 - **Status Updates**: `/status` - Handles call status changes
 - **Stream Events**: `/stream-events` - Processes audio streaming events
 
@@ -171,13 +174,11 @@ Extend `src/apiServer.ts` to add new REST endpoints for additional functionality
 Successful startup shows:
 ```
 Creating Ultravox call with Twilio as medium...
-Sending request payload: {"systemPrompt":"Your name is Steve..."
 API Server listening on port 3000
 Public URL: https://<your_ngrok_url>
 Twilio Status: https://<your_ngrok_url>/status
 Twilio Streams: https://<your_ngrok_url>/stream-events
 Ultravox API response status: 201 Created
-Complete response data: {"callId":"c474c5be-..."
 API request succeeded
 Ultravox call created: c474c5be-242d-...
 Got joinUrl: wss://prod-voice-pgaenaxiea-uc.a.run.app/calls/c474c5be-...telephony
@@ -198,6 +199,7 @@ Call registered in the system.
 3. **Phone Number Format**: Ensure numbers are in E.164 format (+1234567890)
 4. **ngrok URL**: Confirm NGROK_URL matches your tunnel URL exactly
 5. **Webhook Access**: Test that Twilio can reach your webhook endpoints
+6. **403 on webhooks**: Check that `TWILIO_AUTH_TOKEN` is right and that `NGROK_URL` starts with `https://`
 
 **Debug Steps:**
 1. Check `/api/health` endpoint: `curl http://localhost:3000/api/health`
@@ -209,7 +211,6 @@ Call registered in the system.
 ## Security Considerations
 
 **For Production Use:**
-- Implement Twilio webhook signature validation
 - Use secure database instead of in-memory call storage
 - Add rate limiting to prevent API abuse
 - Use HTTPS for all connections

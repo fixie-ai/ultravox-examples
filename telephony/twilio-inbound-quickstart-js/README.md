@@ -25,17 +25,19 @@ This Node.js application demonstrates how to handle inbound calls using Twilio a
    ```
 
 1. Configure your environment:
-   Open `index.js` and update the following constant:
+   Open `index.js` and update the following constants:
 
    ```javascript
    // ------------------------------------------------------------
-   // Step 1:  Configure Ultravox API key
+   // Step 1:  Configure Ultravox API key and Twilio auth token
    //
    // Optional:  Modify the system prompt
    // ------------------------------------------------------------
    const ULTRAVOX_API_KEY = 'your_ultravox_api_key_here';
+   const TWILIO_AUTH_TOKEN = 'your_twilio_auth_token_here';
    const SYSTEM_PROMPT = 'Your name is Steve. You are receiving a phone call. Ask them their name and see how they are doing.';
    ```
+   The server uses the auth token to check that each request comes from Twilio.
 
 1. Start your server:
    ```bash
@@ -73,18 +75,18 @@ When the server starts up, you should see:
    ✅ Configuration validation passed!
    🎉 Server running successfully on port 3000
    📞 Ready to handle incoming calls at POST /incoming
-   🌐 Webhook URL: http://your-server:3000/incoming
+   🌐 Webhook URL: https://your-ngrok-url/incoming
 
    💡 Setup reminder:
-      • Configure your Twilio phone number webhook to point to this server
+      • Configure your Twilio phone number webhook to point to this server, with the https URL
       • Make sure this server is accessible from the internet (consider using ngrok for testing)
    ```
 
 When receiving a call, you should see:
 
    ```bash
-   📞 Incoming call received
    ✅ Configuration validation passed!
+   📞 Incoming call received
    🤖 Creating Ultravox call...
    ✅ Got Ultravox joinUrl: wss://prod-voice-pgaenaxiea-uc.a.run.app/calls/ULTRAVOX_CALL_ID/telephony
    📋 Sending TwiML response to Twilio
@@ -98,6 +100,7 @@ If calls aren't connecting:
 1. Ensure your server is running and accessible
 1. Check the server logs for any errors
 1. Verify Twilio is sending webhooks (check Twilio console logs)
+1. If Twilio shows a 403 response, check that `TWILIO_AUTH_TOKEN` belongs to the account that owns the phone number and that the webhook URL starts with `https://`
 
 ## Project Structure
 

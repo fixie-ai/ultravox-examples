@@ -145,11 +145,13 @@ This demo showcases how to integrate an agent into a web application using Ultra
 
 5.  **Configure Environment Variables**:
 
-    Create a `.env.local` file in the `agents/form-filler` directory and add your Ultravox API key and agent ID:
+    Create a `.env.local` file in the `agents/form-filler` directory and add your Ultravox API key, your agent ID and a password that visitors must enter to start a call:
     ```
     ULTRAVOX_API_KEY=your_api_key
-    NEXT_PUBLIC_ULTRAVOX_AGENT_ID=your_agent_id
+    ULTRAVOX_AGENT_ID=your_agent_id
+    DEMO_PASSWORD=
     ```
+    Fill in a password of at least 16 characters, for example from `openssl rand -hex 16`. The app refuses all calls until you do.
 
 6.  **Run the Development Server**:
     ```bash
@@ -157,6 +159,14 @@ This demo showcases how to integrate an agent into a web application using Ultra
     ```
 
     Open [http://localhost:3000](http://localhost:3000) to view the application.
+
+## Before You Deploy
+
+Your Ultravox account pays for the calls that visitors start. Only someone with `DEMO_PASSWORD` can start one, and only with the agent in `ULTRAVOX_AGENT_ID`. Also:
+
+-   **Limit guesses and calls**: add a rate limit for `/api/create-call`.
+-   **Call length**: calls end after 10 minutes. Change `maxDuration` in `app/api/create-call/route.ts` to what your form needs.
+-   **Public site**: replace the shared password with your own sign-in, per-user limits or a CAPTCHA. `app/api/create-call/check-caller.ts` is the place for these checks and lists the options.
 
 ## Customizing the Form
 

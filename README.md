@@ -31,7 +31,7 @@ How to use the Ultravox SDK to integrate voice AI calls into web apps.
 | Example                     | Location                  | Description                                                                     |
 |-----------------------------|---------------------------|---------------------------------------------------------------------------------|
 | **Web Quickstart**          | `web/web-quickstart.html` | Single HTML file for quick Ultravox web integration testing (development only). |
-| **Next.js TypeScript Demo** | `web/nextjs-ts/`          | Production-ready web app with TypeScript, deployable to Vercel.                 |
+| **Next.js TypeScript Demo** | `web/nextjs-ts/`          | Password-protected web app with TypeScript, deployable to Vercel.               |
 
 ## 📚 Additional Resources
 

@@ -6,18 +6,19 @@ const app = express();
 const port = 3000;
 
 // ------------------------------------------------------------
-// Step 1:  Configure Ultravox API key
+// Step 1:  Configure Ultravox API key and Twilio auth token
 //
 // Optional:  Modify the system prompt
 // ------------------------------------------------------------
 const ULTRAVOX_API_KEY = 'your_ultravox_api_key_here';
+const TWILIO_AUTH_TOKEN = 'your_twilio_auth_token_here';
 const SYSTEM_PROMPT = 'Your name is Steve. You are receiving a phone call. Ask them their name and see how they are doing.';
 
 // Ultravox configuration that will be used to create the call
 const ULTRAVOX_CALL_CONFIG = {
     systemPrompt: SYSTEM_PROMPT,
     model: 'fixie-ai/ultravox',
-    voice: 'Mark',
+    voice: 'Dennis',
     temperature: 0.3,
     medium: { "twilio": {} }
 };
@@ -25,7 +26,8 @@ const ULTRAVOX_CALL_CONFIG = {
 // Ensure required configuration vars are set
 function validateConfiguration() {
     const requiredConfig = [
-        { name: 'ULTRAVOX_API_KEY', value: ULTRAVOX_API_KEY, pattern: /^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{32}$/ }
+        { name: 'ULTRAVOX_API_KEY', value: ULTRAVOX_API_KEY, pattern: /^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{32}$/ },
+        { name: 'TWILIO_AUTH_TOKEN', value: TWILIO_AUTH_TOKEN, pattern: /^[a-zA-Z0-9]{32}$/ }
     ];
 
     const errors = [];
@@ -43,6 +45,7 @@ function validateConfiguration() {
         errors.forEach(error => console.error(`   ${error}`));
         console.error('\n💡 Please update the configuration variables at the top of this file:');
         console.error('   • ULTRAVOX_API_KEY should be 8 chars + period + 32 chars (e.g., Zk9Ht7Lm.wX7pN9fM3kLj6tRq2bGhA8yE5cZvD4sT)');
+        console.error('   • TWILIO_AUTH_TOKEN should be 32 characters');
         return false;
     }
 
@@ -86,23 +89,29 @@ async function createUltravoxCall() {
     });
 }
 
+// Tells the caller when the configuration at the top of this file isn't filled in.
+// This runs before the signature check, which needs the auth token.
+function requireConfiguration(req, res, next) {
+    if (validateConfiguration()) {
+        next();
+        return;
+    }
+    console.error('💥 Configuration validation failed for incoming call');
+    const twiml = new twilio.twiml.VoiceResponse();
+    twiml.say('Sorry, there was a configuration error. Please contact support.');
+    res.type('text/xml');
+    res.send(twiml.toString());
+}
+
 // Handle incoming calls from Twilio
 // Note: We have to expose this endpoint publicly (e.g. using ngrok in dev)
 //       and set as incoming call webhook in Twilio
-app.post('/incoming', async (req, res) => {
+// Anyone can reach a public endpoint, so twilio.webhook refuses requests that Twilio didn't
+// sign. Twilio signs the https URL, but behind ngrok this server sees http.
+app.post('/incoming', requireConfiguration, express.urlencoded({ extended: true }), twilio.webhook({ protocol: 'https' }, TWILIO_AUTH_TOKEN), async (req, res) => {
     try {
         console.log('📞 Incoming call received');
         
-        // Validate configuration on each call
-        if (!validateConfiguration()) {
-            console.error('💥 Configuration validation failed for incoming call');
-            const twiml = new twilio.twiml.VoiceResponse();
-            twiml.say('Sorry, there was a configuration error. Please contact support.');
-            res.type('text/xml');
-            res.send(twiml.toString());
-            return;
-        }
-
         console.log('🤖 Creating Ultravox call...');
         const response = await createUltravoxCall();
         
@@ -161,12 +170,12 @@ function startServer() {
     app.listen(port, () => {
         console.log(`🎉 Server running successfully on port ${port}`);
         console.log(`📞 Ready to handle incoming calls at POST /incoming`);
-        console.log(`🌐 Webhook URL: http://your-server:${port}/incoming`);
+        console.log('🌐 Webhook URL: https://your-ngrok-url/incoming');
         console.log('\n💡 Setup reminder:');
-        console.log('   • Configure your Twilio phone number webhook to point to this server');
+        console.log('   • Configure your Twilio phone number webhook to point to this server, with the https URL');
         console.log('   • Make sure this server is accessible from the internet (consider using ngrok for testing)');
         if (!isConfigValid) {
-            console.log('   • ⚠️  Update your ULTRAVOX_API_KEY before handling calls');
+            console.log('   • ⚠️  Update your configuration before handling calls');
         }
     });
 }

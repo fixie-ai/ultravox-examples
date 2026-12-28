@@ -80,7 +80,7 @@ Anyone can now call your Plivo phone number and be connected to the agent.
 ## Agent Configuration
 
 A sample agent named `sample-plivo-phone-calls-ts` will automatically be created when you run this code and will have these settings:
-- Voice: Jessica
+- Voice: Ashley
 - System prompt: "You're a friendly and fun gal. You like to chat casually."
 - Temperature: 0.4
 
@@ -95,6 +95,9 @@ To learn more about agents in Ultravox, check out the docs:
 ## API Endpoints
 
 - `POST /inbound` - Webhook for incoming calls from Plivo
-- `POST /outbound` - Trigger an outbound call
-- `POST /connect` - Connect calls to Ultravox agent
+- `POST /connect` - Webhook for outbound calls, once they are answered
+
+Both connect the call to your Ultravox agent. The server refuses requests that Plivo didn't sign with your `PLIVO_AUTH_TOKEN`. If Plivo's logs show a 403 response, check the token and that `WEBHOOK_BASE_URL` is your current public URL.
+
+The server has no endpoint that starts calls. If you add one, check who is calling it: your Plivo and Ultravox accounts pay for each call.
 

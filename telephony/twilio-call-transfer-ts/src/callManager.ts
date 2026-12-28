@@ -76,20 +76,19 @@ async function transferActiveCall(ultravoxCallId: string, destinationNumber: str
         console.log('Conference name:', conferenceName);
         console.log('Agent phone number:', destinationNumber);
         console.log('Creating agent call...');
+        // The builder escapes the text, so a transfer reason can't add its own instructions to the call.
+        const whisperTwiml = new twilio.twiml.VoiceResponse();
+        whisperTwiml.say({ voice: 'alice' }, transferReason);
+        whisperTwiml.say({ voice: 'alice' }, 'Press any key to connect the caller.');
+        whisperTwiml.gather({
+          numDigits: 1,
+          action: `${baseUrl}/connect-conference/${conferenceName}/${callData.providerCallSid}`
+        }).say({ voice: 'alice' }, 'Press any key to connect.');
+
         const agentCall = await client.calls.create({
           to: destinationNumber,
           from: fromNumber,
-          twiml: `
-              <Response>
-                  <Say voice="alice">
-                      ${transferReason}
-                  </Say>
-                  <Say voice="alice">Press any key to connect the caller.</Say>
-                  <Gather numDigits="1" action="${baseUrl}/connect-conference/${conferenceName}/${callData.providerCallSid}">
-                      <Say voice="alice">Press any key to connect.</Say>
-                  </Gather>
-              </Response>
-          `
+          twiml: whisperTwiml.toString()
         });
 
         console.log('Agent call created successfully:', {
