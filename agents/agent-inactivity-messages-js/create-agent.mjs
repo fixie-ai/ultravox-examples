@@ -9,6 +9,7 @@ const ULTRAVOX_API_KEY = undefined;
 console.info('Creating agent...');
 const createAgentResponse = await fetch('https://api.ultravox.ai/api/agents', {
   method: 'POST',
+  redirect: 'error', // A redirect would send the API key to another address.
   headers: {
     'X-API-Key': ULTRAVOX_API_KEY,
     'Content-Type': 'application/json'

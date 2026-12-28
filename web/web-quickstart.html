@@ -92,6 +92,7 @@
         // This is NOT secure and should NEVER be used in production
         const response = await fetch('https://api.ultravox.ai/api/calls', {
           method: 'POST',
+          redirect: 'error', // A redirect would send the API key to another address.
           headers: {
               'Content-Type': 'application/json',
               'X-Unsafe-API-Key': apiKey  // ⚠️ UNSAFE - DO NOT USE IN PROD ⚠️

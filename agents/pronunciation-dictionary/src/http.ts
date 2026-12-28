@@ -42,6 +42,7 @@ export async function requestJson<T>(
     method,
     headers: { ...headers, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
+    redirect: "error", // A redirect would send the API key to another address.
   });
   const text = await response.text();
   if (!response.ok) throw new ApiError(service, response.status, text);

@@ -1,8 +1,10 @@
 import 'dotenv/config';
 
 const toolsBaseUrl = "https://247e-88-16-973-488.ngrok-free.app"; // TODO ngrok URL here
+const corpusId = process.env.ULTRAVOX_CORPUS_ID; // information about our HVAC products
 
-// Ultravox sends TOOLS_SECRET with every tool call, as "Authorization: Bearer <secret>".
+// Ultravox sends TOOLS_SECRET with every call to the tools on this server, as
+// "Authorization: Bearer <secret>". Built-in tools such as queryCorpus don't use it.
 // The model never sees it.
 const toolRequirements = {
   httpSecurityOptions: {
@@ -15,7 +17,7 @@ const toolAuthTokens = { toolsSecret: process.env.TOOLS_SECRET };
 const SYSTEM_PROMPT = `
 Your name is Steve. You are a receptionist at Acme HVAC. Your job is as follows:
 1. Answer all calls with a friendly, conversational approach.
-2. Provide helpful answers to customer inquiries. You MUST use the "knowledgeLookup" tool for any product information requests. Do not make answers up!
+2. Provide helpful answers to customer inquiries. You MUST use the "queryCorpus" tool for any product information requests. If you do not have it, offer to transfer the call. Do not make answers up!
 3. If a customer wants to set-up a free consultation appointment, use the "checkAvailability" tool. You must get their name and phone number to finalize booking. Call the "transferCall" tool to hand the caller off to a live human agent who will finalize the booking.
 4. If there are questions that you cannot answer or if the user becomes upset, you can use the "transferCall" tool to hand-off the call to a human support agent.
 
@@ -112,29 +114,8 @@ const selectedTools = [
     },
     "authTokens": toolAuthTokens,
   },
-  {
-    "temporaryTool": {
-      "modelToolName": "knowledgeLookup",
-      "requirements": toolRequirements,
-      "description": "Used to lookup information about HVAC terms, products, and how-tos. This will search a vector database and return back chunks that are semantically similar to the query.",
-      "dynamicParameters": [
-        {
-          "name": "query",
-          "location": "PARAMETER_LOCATION_BODY",
-          "schema": {
-            "description": "The query to lookup.",
-            "type": "string"
-          },
-          "required": true
-        }
-      ],
-      "http": {
-        "baseUrlPattern": `${toolsBaseUrl}/rag/kblookup`,
-        "httpMethod": "POST"
-      }
-    },
-    "authTokens": toolAuthTokens
-  }
+  // Without a corpus, the agent hands product questions to a human.
+  ...(corpusId ? [{ "toolName": "queryCorpus", "parameterOverrides": { "corpus_id": corpusId, "max_results": 5 } }] : [])
 ];
 
 export const ULTRAVOX_CALL_CONFIG = {

@@ -9,7 +9,8 @@ export async function createAgentCall() {
   
   // Try to find existing agent
   const listResponse = await fetch('https://api.ultravox.ai/api/agents', {
-    headers: { 'X-API-Key': ULTRAVOX_API_KEY }
+    headers: { 'X-API-Key': ULTRAVOX_API_KEY },
+    redirect: 'error' // A redirect would send the API key to another address.
   });
 
   if (listResponse.ok) {
@@ -24,6 +25,7 @@ export async function createAgentCall() {
   if (!agentId) {
     const createResponse = await fetch('https://api.ultravox.ai/api/agents', {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'X-API-Key': ULTRAVOX_API_KEY,
         'Content-Type': 'application/json'
@@ -49,6 +51,7 @@ export async function createAgentCall() {
   // Create the call
   const callResponse = await fetch(`https://api.ultravox.ai/api/agents/${agentId}/calls`, {
     method: 'POST',
+    redirect: 'error',
     headers: {
       'Content-Type': 'application/json',
       'X-API-Key': ULTRAVOX_API_KEY

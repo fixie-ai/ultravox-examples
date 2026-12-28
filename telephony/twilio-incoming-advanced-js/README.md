@@ -2,16 +2,16 @@
 
 This Node.js application demonstrates how to handle incoming Twilio calls and connect them to an Ultravox AI agent. When someone calls your Twilio number, they'll be connected to an AI agent that will interact with them. This example extends the `twilio-inbound-quickstart-js` example in the following ways:
 1. Adds tools for various use cases:
-* Knowledge Lookup (RAG)
+* Knowledge Lookup (RAG, using an Ultravox corpus)
 * Checking Calendar Availability (using Cal.com)
 * Processing Call Transcript (using Make.com)
 * Transferring the Call (using Twilio)
 
-Note: This example is using a pre-release version of the upcoming Ultravox Corpus Service for RAG. You can easily substitute in your current RAG/vector DB system. If you want early access to the Ultravox Corpus Service, please let us know on [this Discord thread](https://discord.com/channels/1240071833798184990/1323352273165881426/1323352273165881426).
+Note: This example uses the built-in [`queryCorpus` tool](https://docs.ultravox.ai/tools/built-in-tools#querycorpus) for RAG. To use your own RAG/vector DB system instead, add a tool for it in `ultravox-config.js`, the same way as `checkAvailability`.
 
 ## Video Walk-Through
 
-There is a [video](https://youtu.be/sa9uF5Rr9Os) that walks through this code.
+There is a [video](https://youtu.be/sa9uF5Rr9Os) that walks through this code. It shows an earlier version, with a custom tool for the knowledge lookup.
 
 ## Prerequisites
 
@@ -25,7 +25,7 @@ There is a [video](https://youtu.be/sa9uF5Rr9Os) that walks through this code.
   - API key
   - Existing event type
 - A Make.com account with an incoming webhook setup
-- A vector DB or other service for RAG
+- (Optional) An [Ultravox corpus](https://docs.ultravox.ai/api-reference/corpora/overview) with information about your products
 - A way to expose your local server to the internet (e.g., ngrok)
 
 ## Setup
@@ -44,15 +44,15 @@ CALCOM_API_KEY='your_cal_api_key_here'
 CALCOM_EVENT_TYPE_ID='the_cal_event_type_id'
 ULTRAVOX_API_KEY='your_ultravox_api_key_here'
 MAKE_INCOMING_WH='your_make_incoming_webhook_url_here'
-FIXIE_CORPUS_ID='your_corpus_id_here'
-FIXIE_API_KEY='your_fixie_api_key_here'
+ULTRAVOX_CORPUS_ID=''
 TWILIO_ACCOUNT_SID='your_twilio_account_sid__here'
 TWILIO_AUTH_TOKEN='your_twilio_auth_token_here'
 DESTINATION_PHONE_NUMBER='your_destination_phone_number_here'
 TOOLS_SECRET=''
 ULTRAVOX_WEBHOOK_SECRET=''
 ```
-   - `TOOLS_SECRET`: at least 16 characters, for example from `openssl rand -hex 16`. Ultravox sends it with every tool call, and the server refuses tool calls without it.
+   - `TOOLS_SECRET`: at least 16 characters, for example from `openssl rand -hex 16`. Ultravox sends it with every call to the calendar and transfer tools, and the server refuses those calls without it. The built-in `queryCorpus` tool doesn't use it.
+   - `ULTRAVOX_CORPUS_ID` (optional): the ID of your Ultravox corpus. It must belong to the same account as `ULTRAVOX_API_KEY`. Without it, the agent has no knowledge lookup.
    - `ULTRAVOX_WEBHOOK_SECRET`: the secret of the Ultravox webhook from step 9.
 
 4. (Optional) Modify the AI system prompt:
@@ -116,7 +116,7 @@ If calls aren't connecting:
 
 - `index.js` - Main server file that sets up the routes
 - `auth.js` - Checks that tool calls and webhooks come from Ultravox
-- `routes/` - Handlers for Twilio, Cal.com, Make.com and knowledge lookup
+- `routes/` - Handlers for Twilio, Cal.com and Make.com
 - `ultravox-config.js` - System prompt, tools and other call settings
 - `package.json` - Project dependencies and scripts
 - `README.md` - This documentation file

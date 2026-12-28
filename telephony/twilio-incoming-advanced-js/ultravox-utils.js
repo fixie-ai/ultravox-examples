@@ -3,8 +3,6 @@ import 'dotenv/config';
 // Configuration
 const ULTRAVOX_API_KEY = process.env.ULTRAVOX_API_KEY;
 const ULTRAVOX_API_URL = 'https://api.ultravox.ai/api';
-const FIXIE_CORPUS_ID = process.env.FIXIE_CORPUS_ID;
-const FIXIE_API_KEY = process.env.FIXIE_API_KEY;
 
 // Twilio can connect a call only to a wss:// URL without a query string. URL repairs some
 // wrong addresses, for example one without a host, so the address must stay the same.
@@ -54,6 +52,7 @@ export async function getCallTranscript(callId) {
       const url = `${ULTRAVOX_API_URL}/calls/${encodeURIComponent(callId)}/messages${nextCursor ? `?cursor=${nextCursor}` : ''}`;
       
       const response = await fetch(url, {
+        redirect: 'error', // A redirect would send the API key to another address.
         headers: {
           'X-API-Key': ULTRAVOX_API_KEY,
           'Accept': 'application/json'
@@ -80,34 +79,4 @@ export async function getCallTranscript(callId) {
     console.error('Error fetching Ultravox messages:', error.message);
     throw error;
   }
-}
-
-export async function corpusLookup(query) {
-  const corpusUrl = `https://api.fixie.ai/api/v1/corpora/${FIXIE_CORPUS_ID}:query`;
-  const fixieAPIHeaders = {
-    "Authorization": `Bearer ${FIXIE_API_KEY}`,
-    "Content-Type": 'application/json'
-  };
-  const postBody = {
-    corpus_id: FIXIE_CORPUS_ID,
-    query: query,
-    max_chunks: 5 // hardcoding
-  }
-
-  const response = await fetch(corpusUrl, {
-    method: 'POST',
-    headers: fixieAPIHeaders,
-    body: JSON.stringify({ ...postBody }),
-  });
-
-  console.log('Fixie API response status:', response.status);
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error('Fixie API error:', errorText);
-    throw new Error(`Fixie API error: ${response.status}, ${errorText}`);
-  }
-
-  const data = await response.json();
-  return data;
 }
