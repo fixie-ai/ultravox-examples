@@ -24,6 +24,7 @@ export async function POST(request: NextRequest) {
         "Content-Type": "application/json",
         "X-API-Key": ULTRAVOX_API_KEY,
       },
+      redirect: 'error', // A redirect would send the API key to another address.
       body: JSON.stringify({
         // Limits what one call can cost.
         maxDuration: '600s',
